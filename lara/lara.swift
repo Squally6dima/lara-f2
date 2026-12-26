@@ -323,6 +323,7 @@ struct lara: App {
                     mgr.sceneIsActive = true
                     mgr.hasOffsets = false
                     mgr.dsready = false
+                    selectedtab = .kernelcache
                     print("[compat] static kernelcache inspection only; F2 backend remains disabled")
                 }
             }
