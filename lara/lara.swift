@@ -25,7 +25,7 @@ struct lara: App {
     @AppStorage("keepAlive") private var keepalive: Bool = false
     @AppStorage("showFMInTabs") private var showfmintabs: Bool = true
     @AppStorage("logsdisplaymode") private var logsdisplaymode: logsdisplaymode = .toolbar
-    @State private var selectedtab: taboptions = .applying
+    @State private var selectedtab: taboptions = g_isunsupported ? .kernelcache : .applying
     
     init() {
         #if DEBUG
