@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 import Darwin
 
 enum taboptions {
-    case applying, tweaks, files, logs
+    case applying, tweaks, files, logs, kernelcache
 }
 
 let g_isunsupported: Bool = isunsupported()
@@ -54,6 +54,12 @@ struct lara: App {
                         Image(systemName: "wrench.and.screwdriver.fill")
                     }
                     .tag(taboptions.applying)
+
+                KernelcacheInspectorView()
+                    .tabItem {
+                        Image(systemName: "cpu")
+                    }
+                    .tag(taboptions.kernelcache)
                 
                 // this has gotta fucking go
                 TweaksView(mgr: mgr)
