@@ -117,6 +117,11 @@ final class laramgr: ObservableObject {
     }
     
     func run(completion: ((Bool) -> Void)? = nil) {
+        guard !isunsupported() else {
+            logmsg("(ds) unsupported environment; F2 backend initialization is blocked")
+            completion?(false)
+            return
+        }
         guard !dsrunning, !lifecycleTeardownInFlight else {
             completion?(false)
             return
