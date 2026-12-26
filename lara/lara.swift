@@ -25,7 +25,7 @@ struct lara: App {
     @AppStorage("keepAlive") private var keepalive: Bool = false
     @AppStorage("showFMInTabs") private var showfmintabs: Bool = true
     @AppStorage("logsdisplaymode") private var logsdisplaymode: logsdisplaymode = .toolbar
-    @State private var selectedtab: taboptions = g_isunsupported ? .kernelcache : .applying
+    @State private var selectedtab: taboptions = .applying
     
     init() {
         #if DEBUG
@@ -49,43 +49,43 @@ struct lara: App {
     var body: some Scene {
         WindowGroup {
             TabView(selection: $selectedtab) {
-                if !g_isunsupported {
-                    ContentView()
-                        .tabItem {
-                            Image(systemName: "wrench.and.screwdriver.fill")
-                        }
-                        .tag(taboptions.applying)
-
-                    // KRW/exploit-related UI is hidden in static-inspection-only mode.
-                    TweaksView(mgr: mgr)
-                        .tabItem {
-                            Image(systemName: "ant.fill")
-                        }
-                        .tag(taboptions.tweaks)
-
-                    if showfmintabs {
-                        SantanderView(startPath: "/")
-                            .tabItem {
-                                Image(systemName: "folder.fill")
-                            }
-                            .tag(taboptions.files)
+                ContentView()
+                    .tabItem {
+                        Image(systemName: "wrench.and.screwdriver.fill")
                     }
+                    .tag(taboptions.applying)
 
-                    if logsdisplaymode == .tabs {
-                        LogsView(logger: globallogger)
-                            .tabItem {
-                                Image(systemName: "terminal")
-                            }
-                            .tag(taboptions.logs)
-                    }
-                }
-
-                // Available on every device; this tab only parses a selected file locally.
                 KernelcacheInspectorView()
                     .tabItem {
                         Image(systemName: "cpu")
                     }
                     .tag(taboptions.kernelcache)
+                
+                // this has gotta fucking go
+                TweaksView(mgr: mgr)
+                    .tabItem {
+                        Image(systemName: "ant.fill")
+                    }
+                    .tag(taboptions.tweaks)
+                
+                
+                // i'm gonna strangle you root (the weight of your actions will crush you)
+                if showfmintabs {
+                    SantanderView(startPath: "/")
+                        .tabItem {
+                            Image(systemName: "folder.fill")
+                        }
+                        .tag(taboptions.files)
+                }
+                
+                // this too
+                if logsdisplaymode == .tabs {
+                    LogsView(logger: globallogger)
+                        .tabItem {
+                            Image(systemName: "terminal")
+                        }
+                        .tag(taboptions.logs)
+                }
             }
             .environmentObject(mgr)
             .overlay {
@@ -318,13 +318,11 @@ struct lara: App {
                         }
                     }
                 } else {
-                    // Unsupported environments get a restricted, local-only UI.
-                    // Do not initialize offsets or any KRW / post-exploit subsystem.
+                    // Preserve Lara's normal UI while keeping the unvalidated F2 backend offline.
                     mgr.sceneIsActive = true
                     mgr.hasOffsets = false
                     mgr.dsready = false
-                    selectedtab = .kernelcache
-                    print("[compat] static kernelcache inspection only; F2 backend remains disabled")
+                    print("[compat] unsupported for F2; normal UI is visible, kernel operations stay blocked")
                 }
             }
             .onChange(of: scenephase, perform: handleScenePhase)
