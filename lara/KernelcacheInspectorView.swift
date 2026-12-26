@@ -10,10 +10,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 import CryptoKit
 import Foundation
+import Darwin
 
 private struct KernelcacheReport: Sendable, Identifiable {
     let id = UUID()
     let fileName: String
+    let deviceMachine: String
+    let installedOS: String
+    let installedBuild: String
     let fileSize: UInt64
     let sha256: String
     let architecture: String
@@ -246,8 +250,14 @@ private enum KernelcacheInspector {
         }
         let digest = hasher.finalize().map { String(format: "%02x", $0) }.joined()
 
+        let os = ProcessInfo.processInfo.operatingSystemVersion
+        let installedOS = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
+
         return KernelcacheReport(
             fileName: url.lastPathComponent,
+            deviceMachine: currentDeviceMachine(),
+            installedOS: installedOS,
+            installedBuild: readSysctlString("kern.osversion"),
             fileSize: fileSize,
             sha256: digest,
             architecture: architectureName(cpuType: cpuTypeValue, cpuSubtype: cpuSubtypeValue),
@@ -262,6 +272,31 @@ private enum KernelcacheInspector {
             filesetEntries: filesetEntries,
             codeSignatureSize: codeSignatureSize
         )
+    }
+
+    private static func currentDeviceMachine() -> String {
+        var systemInfo = utsname()
+        guard uname(&systemInfo) == 0 else { return "unavailable" }
+        return Mirror(reflecting: systemInfo.machine).children.reduce("") { result, element in
+            guard let value = element.value as? Int8, value != 0 else { return result }
+            return result + String(UnicodeScalar(UInt8(value)))
+        }
+    }
+
+    private static func readSysctlString(_ name: String) -> String {
+        var size: size_t = 0
+        let sizeStatus = name.withCString {
+            sysctlbyname($0, nil, &size, nil, 0)
+        }
+        guard sizeStatus == 0, size > 1 else { return "unavailable" }
+
+        let buffer = UnsafeMutablePointer<CChar>.allocate(capacity: Int(size))
+        defer { buffer.deallocate() }
+        let readStatus = name.withCString {
+            sysctlbyname($0, UnsafeMutableRawPointer(buffer), &size, nil, 0)
+        }
+        guard readStatus == 0 else { return "unavailable" }
+        return String(cString: buffer)
     }
 
     private static func readUInt32(_ data: Data, at offset: Int, littleEndian: Bool) -> UInt32 {
@@ -367,6 +402,12 @@ struct KernelcacheInspectorView: View {
                 }
 
                 if let report {
+                    Section("Этот iPhone") {
+                        infoRow("Модель", report.deviceMachine)
+                        infoRow("Установленная iOS", report.installedOS)
+                        infoRow("Текущий build", report.installedBuild, monospaced: true)
+                    }
+
                     Section("Файл") {
                         infoRow("Имя", report.fileName)
                         infoRow("Размер", report.formattedFileSize)
