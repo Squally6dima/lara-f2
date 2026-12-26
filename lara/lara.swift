@@ -10,7 +10,7 @@ import UniformTypeIdentifiers
 import Darwin
 
 enum taboptions {
-    case applying, tweaks, files, logs
+    case applying, tweaks, files, logs, kernelcache
 }
 
 let g_isunsupported: Bool = isunsupported()
@@ -37,7 +37,7 @@ struct lara: App {
         let origMethod = class_getInstanceMethod(UIDocumentPickerViewController.self, #selector(UIDocumentPickerViewController.init(forOpeningContentTypes:asCopy:)))!
         method_exchangeImplementations(origMethod, fixMethod)
         
-        if keepalive {
+        if keepalive && !g_isunsupported {
             toggleka()
         }
         
@@ -54,6 +54,12 @@ struct lara: App {
                         Image(systemName: "wrench.and.screwdriver.fill")
                     }
                     .tag(taboptions.applying)
+
+                KernelcacheInspectorView()
+                    .tabItem {
+                        Image(systemName: "cpu")
+                    }
+                    .tag(taboptions.kernelcache)
                 
                 // this has gotta fucking go
                 TweaksView(mgr: mgr)
@@ -312,7 +318,11 @@ struct lara: App {
                         }
                     }
                 } else {
-                    Alertinator.shared.alert(title: "This device is not supported!", body: "We apologize, but this device is currently not supported by Lara. Possible reasons: \n- You are on an unsupported iOS version (Supported: iOS 16.0 - iOS 18.7.1, iOS 26.0 - iOS 26.0.1, iOS 27.0 on iPhone17,5) \n- Your device has MIE (A19+ or M5+) \n- A debugger is attached.", actionLabel: "Exit App", action: { exitinator() })
+                    // Preserve Lara's normal UI while keeping the unvalidated F2 backend offline.
+                    mgr.sceneIsActive = true
+                    mgr.hasOffsets = false
+                    mgr.dsready = false
+                    print("[compat] unsupported for F2; normal UI is visible, kernel operations stay blocked")
                 }
             }
             .onChange(of: scenephase, perform: handleScenePhase)
