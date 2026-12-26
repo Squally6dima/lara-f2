@@ -399,8 +399,8 @@ struct KernelcacheInspectorView: View {
 
                     if !report.segments.isEmpty {
                         Section("Сегменты (первые \(report.segments.count))") {
-                            ForEach(Array(report.segments.enumerated()), id: \.offset) { _, segment in
-                                Text(segment)
+                            ForEach(Array(report.segments.enumerated()), id: \.offset) { item in
+                                Text(item.element)
                                     .font(.system(.caption, design: .monospaced))
                                     .textSelection(.enabled)
                             }
@@ -462,7 +462,7 @@ struct KernelcacheInspectorView: View {
                 .font(.caption)
                 .foregroundColor(.secondary)
             Text(value)
-                .font(monospaced ? .system(.footnote, design: .monospaced) : .footnote)
+                .font(monospaced ? Font.system(.footnote, design: .monospaced) : Font.footnote)
                 .textSelection(.enabled)
                 .frame(maxWidth: .infinity, alignment: .leading)
         }
