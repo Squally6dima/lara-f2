@@ -13,35 +13,6 @@ enum taboptions {
     case applying, tweaks, files, logs
 }
 
-// Read-only compatibility diagnostics. This does not probe kernel memory,
-// attach a debugger, alter device identity, or change exploit eligibility.
-private func laraSysctlString(_ name: String) -> String {
-    var size: size_t = 0
-    let sizeStatus = name.withCString {
-        sysctlbyname($0, nil, &size, nil, 0)
-    }
-    guard sizeStatus == 0, size > 1 else { return "unavailable" }
-
-    let value = UnsafeMutablePointer<CChar>.allocate(capacity: Int(size))
-    defer { value.deallocate() }
-
-    let readStatus = name.withCString {
-        sysctlbyname($0, UnsafeMutableRawPointer(value), &size, nil, 0)
-    }
-    guard readStatus == 0 else { return "unavailable" }
-    return String(cString: value)
-}
-
-private func laraCompatibilityDiagnostics() -> String {
-    let os = ProcessInfo.processInfo.operatingSystemVersion
-    let version = "\(os.majorVersion).\(os.minorVersion).\(os.patchVersion)"
-    return """
-    Detected device: \(laraSysctlString("hw.machine"))
-    Detected iOS: \(version)
-    Detected build: \(laraSysctlString("kern.osversion"))
-    """
-}
-
 let g_isunsupported: Bool = isunsupported()
 var weonadebugbuild_pjbweouttahereexclamationmark: Bool = false
 
@@ -341,18 +312,7 @@ struct lara: App {
                         }
                     }
                 } else {
-                    Alertinator.shared.alert(
-                        title: "This device is not supported!",
-                        body: """
-                        This fork's F2 backend has device validation only for iPhone17,5 on build 24A435 (iOS 27.0 RC).
-                    
-                        \(laraCompatibilityDiagnostics())
-                    
-                        This environment was rejected by the existing support check. The F2 backend's only device-validated target in this repository is iPhone17,5 / build 24A435 (iOS 27.0 RC). A kernelcache file alone does not establish compatibility. KRW and post-exploit initialization remain blocked.
-                        """,
-                        actionLabel: "Exit App",
-                        action: { exitinator() }
-                    )
+                    Alertinator.shared.alert(title: "This device is not supported!", body: "We apologize, but this device is currently not supported by Lara. Possible reasons: \n- You are on an unsupported iOS version (Supported: iOS 16.0 - iOS 18.7.1, iOS 26.0 - iOS 26.0.1, iOS 27.0 on iPhone17,5) \n- Your device has MIE (A19+ or M5+) \n- A debugger is attached.", actionLabel: "Exit App", action: { exitinator() })
                 }
             }
             .onChange(of: scenephase, perform: handleScenePhase)
