@@ -348,7 +348,7 @@ struct lara: App {
                     
                         \(laraCompatibilityDiagnostics())
                     
-                        The detected device/build does not match that validation target. A kernelcache file alone does not establish compatibility. KRW and post-exploit initialization remain blocked.
+                        This environment was rejected by the existing support check. The F2 backend's only device-validated target in this repository is iPhone17,5 / build 24A435 (iOS 27.0 RC). A kernelcache file alone does not establish compatibility. KRW and post-exploit initialization remain blocked.
                         """,
                         actionLabel: "Exit App",
                         action: { exitinator() }
